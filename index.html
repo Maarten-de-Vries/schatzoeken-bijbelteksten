@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WoordSchatten - Bijbelteksten leren</title>
+    <meta name="theme-color" content="#0d9488">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+<link rel="manifest" href="manifest.json">  
+<meta name="theme-color" content="#F59E0B">
+<link rel="apple-touch-icon" href="icon.png">
+    <!-- Google Fonts: Nunito (vriendelijk & rond, fijn voor kinderen) & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FDFBF7',
+                        tealbrand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        },
+                        sunny: {
+                            100: '#fef9c3',
+                            400: '#facc15',
+                            500: '#eab308',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #EFECE6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* App-scherm gecentreerd op desktop, volledig scherm op mobiel */
+        .app-shell {
+            max-width: 440px;
+            margin: 0 auto;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background-color: #FDFBF7;
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.12);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Vriendelijke schud-animatie bij een fout woord */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Pop-animatie voor verdiende sterren & geplaatste blokjes */
+        @keyframes pop {
+            0% { transform: scale(0.85); opacity: 0.6; }
+            60% { transform: scale(1.08); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Verstopte scrollbalk voor een strakke app-look */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-stone-800 antialiased">
+
+    <div class="app-shell">
+        
+        <!-- Bovenbalk -->
+        <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-stone-200/70 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-tealbrand-600 text-white flex items-center justify-center shadow-sm">
+                    <!-- Boek & Ster icoon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-xl leading-none text-tealbrand-700">WoordSchatten</h1>
+                    <p class="text-[11px] font-medium text-stone-500 mt-0.5">Bijbelteksten leren voor thuis</p>
+                </div>
+            </div>
+
+            <!-- Sterrenteller -->
+            <div id="star-badge" class="flex items-center gap-1.5 bg-sunny-100 border border-sunny-400/50 px-3 py-1.5 rounded-full shadow-sm transition-transform">
+                <svg class="w-5 h-5 text-sunny-500 fill-sunny-400" viewBox="0 0 24 24">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                <span id="star-count" class="font-display font-extrabold text-stone-800 text-base leading-none">0</span>
+            </div>
+        </header>
+
+        <!-- Hoofdinhoud (scrollbaar) -->
+        <main class="flex-1 overflow-y-auto px-4 pt-5 pb-24 no-scrollbar">
+
+            <!-- TAB 1: TEKSTEN -->
+            <section id="tab-teksten" class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-display font-bold text-2xl text-stone-800">Mijn Teksten</h2>
+                        <p class="text-sm text-stone-500">Kies een tekst om te oefenen of voeg er zelf een toe.</p>
+                    </div>
+                </div>
+
+                <!-- Knop om nieuwe tekst toe te voegen -->
+                <button onclick="openAddModal()" class="w-full py-3.5 px-4 bg-tealbrand-600 hover:bg-tealbrand-700 active:scale-[0.99] text-white font-display font-bold rounded-2xl shadow-md shadow-tealbrand-600/20 flex items-center justify-center gap-2 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Nieuwe tekst toevoegen
+                </button>
+
+                <!-- Lijst met opgeslagen teksten -->
+                <div id="verse-list" class="space-y-3 pt-1">
+                    <!-- Wordt gevuld door JavaScript -->
+                </div>
+            </section>
+
+            <!-- TAB 2: OEFENEN -->
+            <section id="tab-oefenen" class="hidden space-y-4">
+                <!-- Gekozen vers header -->
+                <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm flex items-center justify-between">
+                    <div class="pr-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-tealbrand-600 bg-tealbrand-50 px-2.5 py-0.5 rounded-full">Gekozen vers</span>
+                        <h2 id="practice-ref" class="font-display font-extrabold text-xl text-stone-800 mt-1">Psalm 23:1</h2>
+                    </div>
+                    <button onclick="switchTab('teksten')" class="text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 px-3 py-2 rounded-xl transition shrink-0">
+                        Kies andere
+                    </button>
+                </div>
+
+                <!-- Keuze voor oefenmodus -->
+                <div class="grid grid-cols-3 gap-2 bg-stone-200/60 p-1.5 rounded-2xl">
+                    <button onclick="setPracticeMode('bouwer')" id="mode-btn-bouwer" class="py-2.5 px-2 rounded-xl text-xs font-display font-bold transition bg-white text-tealbrand-700 shadow-sm">
+                        🧩 Woorden-bouwer
+                    </button>
+                    <button onclick="setPracticeMode('letters')" id="mode-btn-letters" class="py-2.5 px-2 rounded-xl text-xs font-display font-bold transition text-stone-600 hover:text-stone-800">
+                        🔤 Eerste letters
+                    </button>
+                    <button onclick="setPracticeMode('verstopt')" id="mode-btn-verstopt" class="py-2.5 px-2 rounded-xl text-xs font-display font-bold transition text-stone-600 hover:text-stone-800">
+                        🙈 Verstopte woorden
+                    </button>
+                </div>
+
+                <!-- MODUS 1: WOORDENBOUWER -->
+                <div id="mode-bouwer" class="space-y-4">
+                    <div class="bg-tealbrand-50/70 border border-tealbrand-100 rounded-2xl p-3 text-sm text-tealbrand-800 flex items-start gap-2.5">
+                        <span class="text-lg leading-none">💡</span>
+                        <p>Tik de woorden hieronder in de <strong>juiste volgorde</strong> aan om het vers op te bouwen!</p>
+                    </div>
+
+                    <!-- Gebouwde zin -->
+                    <div class="bg-white rounded-3xl p-4 min-h-[120px] border-2 border-dashed border-tealbrand-200 shadow-inner">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2">Jouw vers</p>
+                        <div id="builder-target" class="flex flex-wrap gap-2">
+                            <!-- Gekozen woorden komen hier -->
+                        </div>
+                    </div>
+
+                    <!-- Feedback melding -->
+                    <div id="builder-feedback" class="hidden rounded-2xl p-4 text-center animate-pop"></div>
+
+                    <!-- Losse woordblokjes -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <p class="text-xs font-bold uppercase tracking-wider text-stone-400">Kies het volgende woord</p>
+                            <button onclick="initBuilderGame()" class="text-xs font-bold text-tealbrand-600 hover:text-tealbrand-700 flex items-center gap-1">
+                                ↺ Opnieuw
+                            </button>
+                        </div>
+                        <div id="builder-bank" class="flex flex-wrap gap-2">
+                            <!-- Geschudde knoppen komen hier -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODUS 2: EERSTE LETTERS -->
+                <div id="mode-letters" class="hidden space-y-4">
+                    <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">Lees hardop met de eerste letters</p>
+                        <p id="letters-display" class="font-display text-xl leading-relaxed text-stone-800 font-bold tracking-wide"></p>
+                    </div>
+
+                    <div class="flex gap-2.5">
+                        <button onclick="togglePeekLetters()" id="btn-peek" class="flex-1 py-3.5 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 font-display font-bold rounded-2xl transition flex items-center justify-center gap-2">
+                            👀 Even spieken
+                        </button>
+                        <button onclick="rewardStar('Wat knap geoefend! +1 ster ⭐')" class="flex-1 py-3.5 px-4 bg-tealbrand-600 hover:bg-tealbrand-700 active:scale-[0.98] text-white font-display font-bold rounded-2xl shadow-md shadow-tealbrand-600/20 transition flex items-center justify-center gap-2">
+                            ⭐ Ik ken hem!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MODUS 3: VERSTOPTE WOORDEN -->
+                <div id="mode-verstopt" class="hidden space-y-4">
+                    <div class="bg-white rounded-2xl p-3 border border-stone-200/80 flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-stone-500 pl-1">Verstop:</span>
+                        <div class="flex gap-1.5">
+                            <button onclick="setHidePercent(30)" data-pct="30" class="pct-btn py-1.5 px-3 rounded-xl text-xs font-bold bg-tealbrand-600 text-white transition">30%</button>
+                            <button onclick="setHidePercent(60)" data-pct="60" class="pct-btn py-1.5 px-3 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">60%</button>
+                            <button onclick="setHidePercent(90)" data-pct="90" class="pct-btn py-1.5 px-3 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">90%</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">Tik op een gekleurd vakje om te spieken</p>
+                        <div id="hidden-words-container" class="flex flex-wrap gap-y-2.5 gap-x-1.5 text-lg font-medium leading-relaxed">
+                            <!-- Woorden & verstopte kaartjes -->
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2.5">
+                        <button onclick="renderHiddenWords()" class="flex-1 py-3.5 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 font-display font-bold rounded-2xl transition">
+                            🔀 Nieuw verstoppen
+                        </button>
+                        <button onclick="rewardStar('Super gedaan! +1 ster ⭐')" class="flex-1 py-3.5 px-4 bg-tealbrand-600 hover:bg-tealbrand-700 active:scale-[0.98] text-white font-display font-bold rounded-2xl shadow-md shadow-tealbrand-600/20 transition">
+                            ⭐ Ik ken hem!
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: INFO & PWA -->
+            <section id="tab-info" class="hidden space-y-4">
+                <div>
+                    <h2 class="font-display font-bold text-2xl text-stone-800">Info &amp; Op je telefoon</h2>
+                    <p class="text-sm text-stone-500">Zo gebruik je WoordSchatten als een echte app.</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-sm space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-stone-100 flex items-center justify-center text-xl shrink-0">🍎</div>
+                        <div>
+                            <h3 class="font-display font-bold text-stone-800">Op een iPhone / iPad (Safari)</h3>
+                            <ol class="text-sm text-stone-600 list-decimal list-inside mt-1 space-y-1">
+                                <li>Open de link van de app in <strong>Safari</strong>.</li>
+                                <li>Tik onderaan op het <strong>Deel-icoon</strong> (vierkantje met pijltje omhoog).</li>
+                                <li>Kies <strong>'Zet op beginscherm'</strong>.</li>
+                                <li>Tik rechtsboven op <strong>'Voeg toe'</strong>.</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <hr class="border-stone-100">
+
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-stone-100 flex items-center justify-center text-xl shrink-0">🤖</div>
+                        <div>
+                            <h3 class="font-display font-bold text-stone-800">Op een Android-telefoon (Chrome)</h3>
+                            <ol class="text-sm text-stone-600 list-decimal list-inside mt-1 space-y-1">
+                                <li>Open de link in <strong>Google Chrome</strong>.</li>
+                                <li>Tik rechtsboven op de <strong>drie puntjes</strong>.</li>
+                                <li>Kies <strong>'Toevoegen aan startscherm'</strong> of <strong>'App installeren'</strong>.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-tealbrand-50 rounded-3xl p-5 border border-tealbrand-100 space-y-2">
+                    <h3 class="font-display font-bold text-tealbrand-800">Over jouw opgeslagen gegevens</h3>
+                    <p class="text-sm text-tealbrand-700 leading-relaxed">
+                        Alle Bijbelteksten die je toevoegt en alle verdiende sterren worden automatisch bewaard op dit apparaat (in je browser). In een volgende stap kunnen we er ook een deel-link aan toevoegen om lijstjes naar familie te sturen!
+                    </p>
+                </div>
+
+                <button onclick="openResetModal()" class="w-full py-3 text-xs font-semibold text-stone-400 hover:text-rose-600 transition">
+                    Standaardvoorbeeldteksten en sterren herstellen
+                </button>
+            </section>
+
+        </main>
+
+        <!-- Onderste Navigatiebalk -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-stone-200 px-3 py-2 flex justify-around items-center z-20">
+            <button onclick="switchTab('teksten')" id="nav-teksten" class="flex-1 flex flex-col items-center gap-1 py-1.5 rounded-2xl text-tealbrand-600 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                </svg>
+                <span class="text-xs font-display font-bold">Teksten</span>
+            </button>
+
+            <button onclick="switchTab('oefenen')" id="nav-oefenen" class="flex-1 flex flex-col items-center gap-1 py-1.5 rounded-2xl text-stone-400 hover:text-stone-600 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 01-.657.643 48.39 48.39 0 01-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 01-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 00-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 01-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 00.657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 01-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.4.604-.4.959v0c0 .333.277.599.61.58a48.1 48.1 0 005.427-.63 48.05 48.05 0 00.582-4.717.532.532 0 00-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.035 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.37 0 .713.128 1.003.349.283.215.604.401.96.401v0a.656.656 0 00.658-.663 48.422 48.422 0 00-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 01-.61-.58v0z" />
+                </svg>
+                <span class="text-xs font-display font-bold">Oefenen</span>
+            </button>
+
+            <button onclick="switchTab('info')" id="nav-info" class="flex-1 flex flex-col items-center gap-1 py-1.5 rounded-2xl text-stone-400 hover:text-stone-600 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                </svg>
+                <span class="text-xs font-display font-bold">Info &amp; PWA</span>
+            </button>
+        </nav>
+
+        <!-- Toast melding (zonder alert) -->
+        <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-stone-800 text-white text-sm font-display font-bold px-5 py-3 rounded-2xl shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 text-center max-w-[90%]"></div>
+
+        <!-- Modal: Nieuwe tekst toevoegen -->
+        <div id="add-modal" class="fixed inset-0 z-40 bg-stone-900/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4">
+            <div class="bg-white w-full max-w-[400px] rounded-3xl p-5 shadow-2xl space-y-4 animate-pop">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-display font-extrabold text-xl text-stone-800">Nieuwe Bijbeltekst</h3>
+                    <button onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center hover:bg-stone-200">✕</button>
+                </div>
+
+                <form id="add-verse-form" class="space-y-3">
+                    <div>
+                        <label for="input-ref" class="block text-xs font-bold text-stone-500 mb-1">Referentie</label>
+                        <input type="text" id="input-ref" required placeholder="bijv. Psalm 119:105" class="w-full px-4 py-3 rounded-2xl bg-stone-50 border border-stone-200 focus:outline-none focus:ring-2 focus:ring-tealbrand-500 text-sm font-medium">
+                    </div>
+                    <div>
+                        <label for="input-text" class="block text-xs font-bold text-stone-500 mb-1">Bijbeltekst</label>
+                        <textarea id="input-text" rows="4" required placeholder="Typ of plak hier de tekst..." class="w-full px-4 py-3 rounded-2xl bg-stone-50 border border-stone-200 focus:outline-none focus:ring-2 focus:ring-tealbrand-500 text-sm leading-relaxed"></textarea>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeAddModal()" class="flex-1 py-3 bg-stone-100 text-stone-600 font-display font-bold rounded-2xl hover:bg-stone-200 transition">Annuleren</button>
+                        <button type="submit" class="flex-1 py-3 bg-tealbrand-600 text-white font-display font-bold rounded-2xl hover:bg-tealbrand-700 shadow-md shadow-tealbrand-600/20 transition">Opslaan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal: Herstellen bevestigen -->
+        <div id="reset-modal" class="fixed inset-0 z-40 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+            <div class="bg-white w-full max-w-[340px] rounded-3xl p-5 shadow-2xl space-y-4 text-center animate-pop">
+                <div class="text-3xl">🔄</div>
+                <h3 class="font-display font-extrabold text-lg text-stone-800">Alles herstellen?</h3>
+                <p class="text-sm text-stone-500">De 3 voorbeeldteksten worden teruggezet en je sterrenteller gaat naar 0.</p>
+                <div class="flex gap-2">
+                    <button onclick="closeResetModal()" class="flex-1 py-3 bg-stone-100 text-stone-600 font-display font-bold rounded-2xl">Nee</button>
+                    <button onclick="confirmReset()" class="flex-1 py-3 bg-rose-500 text-white font-display font-bold rounded-2xl">Ja, herstel</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Standaard voorbeeldteksten ---
+        const DEFAULT_VERSES = [
+            {
+                id: 'v1',
+                ref: 'Psalm 23:1',
+                text: 'De HEERE is mijn Herder, mij zal niets ontbreken.'
+            },
+            {
+                id: 'v2',
+                ref: 'Johannes 3:16',
+                text: 'Want zo lief heeft God de wereld gehad, dat Hij Zijn eniggeboren Zoon gegeven heeft, opdat ieder die in Hem gelooft, niet verloren gaat, maar eeuwig leven heeft.'
+            },
+            {
+                id: 'v3',
+                ref: 'Spreuken 3:5',
+                text: 'Vertrouw op de HEERE met heel je hart, en steun op je eigen inzicht niet.'
+            }
+        ];
+
+        // --- App State ---
+        let state = {
+            verses: [],
+            stars: 0,
+            selectedVerseId: null,
+            practiceMode: 'bouwer',
+            hidePercent: 30
+        };
+
+        let builderWordsOriginal = [];
+        let builderProgressIndex = 0;
+        let lettersPeeked = false;
+
+        // --- Initialisatie ---
+        function initApp() {
+            loadState();
+            renderStars();
+            renderVerseList();
+            if (!state.selectedVerseId && state.verses.length > 0) {
+                state.selectedVerseId = state.verses[0].id;
+            }
+            document.getElementById('add-verse-form').addEventListener('submit', handleAddVerse);
+        }
+
+        function loadState() {
+            try {
+                const savedVerses = localStorage.getItem('ws_verses');
+                const savedStars = localStorage.getItem('ws_stars');
+                state.verses = savedVerses ? JSON.parse(savedVerses) : [...DEFAULT_VERSES];
+                state.stars = savedStars ? parseInt(savedStars, 10) : 0;
+                if (state.verses.length === 0) state.verses = [...DEFAULT_VERSES];
+                state.selectedVerseId = state.verses[0].id;
+            } catch (e) {
+                state.verses = [...DEFAULT_VERSES];
+                state.stars = 0;
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('ws_verses', JSON.stringify(state.verses));
+                localStorage.setItem('ws_stars', state.stars.toString());
+            } catch (e) {
+                // Stil falen als localStorage niet beschikbaar is
+            }
+        }
+
+        // --- Navigatie ---
+        function switchTab(tab) {
+            ['teksten', 'oefenen', 'info'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                navBtn.classList.remove('text-tealbrand-600');
+                navBtn.classList.add('text-stone-400');
+            });
+
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tab}`);
+            activeNav.classList.add('text-tealbrand-600');
+            activeNav.classList.remove('text-stone-400');
+
+            if (tab === 'oefenen') {
+                preparePracticeScreen();
+            }
+        }
+
+        // --- Sterren & Feedback ---
+        function renderStars() {
+            document.getElementById('star-count').textContent = state.stars;
+        }
+
+        function rewardStar(message, amount = 1) {
+            state.stars += amount;
+            saveState();
+            renderStars();
+            
+            const badge = document.getElementById('star-badge');
+            badge.classList.remove('animate-pop');
+            void badge.offsetWidth; // trigger reflow
+            badge.classList.add('animate-pop');
+
+            showToast(message);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // --- Tekstenlijst ---
+        function renderVerseList() {
+            const container = document.getElementById('verse-list');
+            container.innerHTML = '';
+
+            if (state.verses.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-stone-200 border-dashed">
+                        <p class="text-stone-400 font-medium">Je hebt nog geen teksten toegevoegd.</p>
+                    </div>`;
+                return;
+            }
+
+            state.verses.forEach(v => {
+                const isSelected = v.id === state.selectedVerseId;
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-3xl p-4 border transition shadow-sm ${isSelected ? 'border-tealbrand-500 ring-2 ring-tealbrand-500/15' : 'border-stone-200/80'}`;
+                
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex-1 cursor-pointer" onclick="selectVerseAndPractice('${v.id}')">
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-display font-extrabold text-lg text-stone-800">${escapeHtml(v.ref)}</h3>
+                                ${isSelected ? '<span class="w-2 h-2 rounded-full bg-tealbrand-500"></span>' : ''}
+                            </div>
+                            <p class="text-sm text-stone-600 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(v.text)}</p>
+                        </div>
+                        <button onclick="deleteVerse('${v.id}')" title="Verwijderen" class="p-2.5 text-stone-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                            </svg>
+                        </button>
+                    </div>
+                    <button onclick="selectVerseAndPractice('${v.id}')" class="mt-3 w-full py-2.5 bg-tealbrand-50 hover:bg-tealbrand-100 text-tealbrand-700 font-display font-bold text-sm rounded-xl transition flex items-center justify-center gap-1.5">
+                        ▶ Oefen deze tekst
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function selectVerseAndPractice(id) {
+            state.selectedVerseId = id;
+            renderVerseList();
+            switchTab('oefenen');
+        }
+
+        function deleteVerse(id) {
+            state.verses = state.verses.filter(v => v.id !== id);
+            if (state.selectedVerseId === id) {
+                state.selectedVerseId = state.verses.length > 0 ? state.verses[0].id : null;
+            }
+            saveState();
+            renderVerseList();
+            showToast('Tekst verwijderd');
+        }
+
+        // --- Modal Toevoegen ---
+        function openAddModal() {
+            document.getElementById('add-modal').classList.remove('hidden');
+            document.getElementById('add-modal').classList.add('flex');
+            document.getElementById('input-ref').focus();
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+            document.getElementById('add-modal').classList.remove('flex');
+            document.getElementById('add-verse-form').reset();
+        }
+
+        function handleAddVerse(e) {
+            e.preventDefault();
+            const ref = document.getElementById('input-ref').value.trim();
+            const text = document.getElementById('input-text').value.trim().replace(/\s+/g, ' ');
+            if (!ref || !text) return;
+
+            const newVerse = {
+                id: 'v_' + Date.now(),
+                ref,
+                text
+            };
+            state.verses.unshift(newVerse);
+            state.selectedVerseId = newVerse.id;
+            saveState();
+            renderVerseList();
+            closeAddModal();
+            showToast('Nieuwe tekst opgeslagen! 📖');
+        }
+
+        // --- Oefenscherm ---
+        function getCurrentVerse() {
+            return state.verses.find(v => v.id === state.selectedVerseId) || state.verses[0] || DEFAULT_VERSES[0];
+        }
+
+        function preparePracticeScreen() {
+            const v = getCurrentVerse();
+            document.getElementById('practice-ref').textContent = v.ref;
+            setPracticeMode(state.practiceMode);
+        }
+
+        function setPracticeMode(mode) {
+            state.practiceMode = mode;
+            ['bouwer', 'letters', 'verstopt'].forEach(m => {
+                document.getElementById(`mode-${m}`).classList.add('hidden');
+                const btn = document.getElementById(`mode-btn-${m}`);
+                btn.className = 'py-2.5 px-2 rounded-xl text-xs font-display font-bold transition text-stone-600 hover:text-stone-800';
+            });
+
+            document.getElementById(`mode-${mode}`).classList.remove('hidden');
+            document.getElementById(`mode-btn-${mode}`).className = 'py-2.5 px-2 rounded-xl text-xs font-display font-bold transition bg-white text-tealbrand-700 shadow-sm';
+
+            if (mode === 'bouwer') initBuilderGame();
+            if (mode === 'letters') initLettersMode();
+            if (mode === 'verstopt') renderHiddenWords();
+        }
+
+        // --- MODUS 1: Woordenbouwer ---
+        function initBuilderGame() {
+            const verse = getCurrentVerse();
+            builderWordsOriginal = verse.text.split(/\s+/).filter(w => w.length > 0);
+            builderProgressIndex = 0;
+
+            const targetEl = document.getElementById('builder-target');
+            const bankEl = document.getElementById('builder-bank');
+            const feedbackEl = document.getElementById('builder-feedback');
+
+            targetEl.innerHTML = '<span class="text-sm text-stone-300 italic py-1" id="builder-placeholder">Tik op het eerste woord...</span>';
+            bankEl.innerHTML = '';
+            feedbackEl.classList.add('hidden');
+
+            // Maak objecten met index zodat dubbele woorden goed werken
+            const shuffled = builderWordsOriginal.map((word, idx) => ({ word, idx }));
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            shuffled.forEach(item => {
+                const btn = document.createElement('button');
+                btn.textContent = item.word;
+                btn.dataset.word = item.word;
+                btn.className = 'py-2.5 px-3.5 bg-white hover:bg-tealbrand-50 active:scale-95 border-2 border-stone-200 hover:border-tealbrand-400 rounded-2xl font-display font-bold text-stone-700 shadow-sm transition text-sm';
+                btn.onclick = () => handleWordPick(btn, item.word);
+                bankEl.appendChild(btn);
+            });
+        }
+
+        function handleWordPick(btn, pickedWord) {
+            const expectedWord = builderWordsOriginal[builderProgressIndex];
+
+            if (pickedWord === expectedWord) {
+                // Goed woord!
+                const placeholder = document.getElementById('builder-placeholder');
+                if (placeholder) placeholder.remove();
+
+                const targetEl = document.getElementById('builder-target');
+                const pill = document.createElement('span');
+                pill.textContent = pickedWord;
+                pill.className = 'py-1.5 px-3 bg-tealbrand-100 text-tealbrand-800 rounded-xl font-display font-bold text-sm animate-pop';
+                targetEl.appendChild(pill);
+
+                btn.remove();
+                builderProgressIndex++;
+
+                // Klaar?
+                if (builderProgressIndex >= builderWordsOriginal.length) {
+                    const feedbackEl = document.getElementById('builder-feedback');
+                    feedbackEl.className = 'bg-sunny-100 border-2 border-sunny-400 rounded-3xl p-5 text-center animate-pop space-y-2';
+                    feedbackEl.innerHTML = `
+                        <div class="text-4xl">🎉⭐</div>
+                        <h3 class="font-display font-extrabold text-xl text-stone-800">Helemaal goed!</h3>
+                        <p class="text-sm text-stone-600">Wat knap, je hebt <strong>+2 sterren</strong> verdiend!</p>
+                        <button onclick="initBuilderGame()" class="mt-2 py-2.5 px-5 bg-tealbrand-600 text-white font-display font-bold text-sm rounded-xl shadow-sm">
+                            Nog een keer spelen
+                        </button>
+                    `;
+                    feedbackEl.classList.remove('hidden');
+                    rewardStar('Hoera! +2 sterren verdiend! 🎉', 2);
+                }
+            } else {
+                // Fout woord: vriendelijke schud-animatie
+                btn.classList.remove('animate-shake');
+                void btn.offsetWidth;
+                btn.classList.add('animate-shake', 'border-rose-300', 'bg-rose-50', 'text-rose-600');
+                setTimeout(() => {
+                    btn.classList.remove('border-rose-300', 'bg-rose-50', 'text-rose-600');
+                }, 450);
+            }
+        }
+
+        // --- MODUS 2: Eerste letters ---
+        function initLettersMode() {
+            lettersPeeked = false;
+            document.getElementById('btn-peek').textContent = '👀 Even spieken';
+            renderLettersDisplay();
+        }
+
+        function renderLettersDisplay() {
+            const verse = getCurrentVerse();
+            const display = document.getElementById('letters-display');
+            if (lettersPeeked) {
+                display.textContent = verse.text;
+            } else {
+                display.textContent = verse.text.split(/\s+/).map(word => {
+                    const match = word.match(/^([a-zA-ZÀ-ÿ])(.*)$/);
+                    if (!match) return word;
+                    const first = match[1];
+                    const rest = match[2].replace(/[a-zA-ZÀ-ÿ]/g, '_');
+                    return first + rest;
+                }).join(' ');
+            }
+        }
+
+        function togglePeekLetters() {
+            lettersPeeked = !lettersPeeked;
+            document.getElementById('btn-peek').textContent = lettersPeeked ? '🙈 Weer verbergen' : '👀 Even spieken';
+            renderLettersDisplay();
+        }
+
+        // --- MODUS 3: Verstopte woorden ---
+        function setHidePercent(pct) {
+            state.hidePercent = pct;
+            document.querySelectorAll('.pct-btn').forEach(btn => {
+                if (parseInt(btn.dataset.pct, 10) === pct) {
+                    btn.className = 'pct-btn py-1.5 px-3 rounded-xl text-xs font-bold bg-tealbrand-600 text-white transition';
+                } else {
+                    btn.className = 'pct-btn py-1.5 px-3 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition';
+                }
+            });
+            renderHiddenWords();
+        }
+
+        function renderHiddenWords() {
+            const verse = getCurrentVerse();
+            const container = document.getElementById('hidden-words-container');
+            container.innerHTML = '';
+
+            const words = verse.text.split(/\s+/);
+            words.forEach(word => {
+                const shouldHide = Math.random() * 100 < state.hidePercent;
+                const span = document.createElement('span');
+
+                if (shouldHide) {
+                    span.textContent = word;
+                    span.dataset.hidden = 'true';
+                    span.className = 'cursor-pointer px-2 py-0.5 rounded-lg bg-tealbrand-200 text-transparent select-none transition border border-tealbrand-300';
+                    span.onclick = () => {
+                        if (span.dataset.hidden === 'true') {
+                            span.dataset.hidden = 'false';
+                            span.className = 'cursor-pointer px-2 py-0.5 rounded-lg bg-sunny-100 text-stone-800 border border-sunny-400 animate-pop';
+                        } else {
+                            span.dataset.hidden = 'true';
+                            span.className = 'cursor-pointer px-2 py-0.5 rounded-lg bg-tealbrand-200 text-transparent select-none transition border border-tealbrand-300';
+                        }
+                    };
+                } else {
+                    span.textContent = word;
+                    span.className = 'py-0.5 text-stone-800';
+                }
+                container.appendChild(span);
+            });
+        }
+
+        // --- Reset Modal ---
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+            document.getElementById('reset-modal').classList.add('flex');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+            document.getElementById('reset-modal').classList.remove('flex');
+        }
+
+        function confirmReset() {
+            state.verses = [...DEFAULT_VERSES];
+            state.stars = 0;
+            state.selectedVerseId = state.verses[0].id;
+            saveState();
+            renderStars();
+            renderVerseList();
+            closeResetModal();
+            showToast('Standaardteksten hersteld!');
+            switchTab('teksten');
+        }
+
+        // Veilige HTML escaping
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        window.onload = initApp;
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => console.log('Service Worker actief'))
+                    .catch((err) => console.log('Service Worker fout:', err));
+            });
+        }
+    </script>
+</body>
+</html>
