@@ -2,7 +2,8 @@
   "name": "WoordSchatten - Bijbelteksten Leren",
   "short_name": "WoordSchatten",
   "description": "Leer spelenderwijs Bijbelteksten uit je hoofd met het hele gezin.",
-  "start_url": "./index.html",
+  "start_url": ".",
+  "scope": "."
   "display": "standalone",
   "background_color": "#FFFBEB",
   "theme_color": "#F59E0B",
